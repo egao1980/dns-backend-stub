@@ -105,3 +105,39 @@
       (ok (equal '("host.lan.test" "host.corp.test" "host") (resolver-candidate-names r "host")))
       (ok (equal '("a.test" "a.test.lan.test" "a.test.corp.test") (resolver-candidate-names r "a.test")))
       (ok (equal '("a.test.") (resolver-candidate-names r "a.test."))))))
+
+(deftest resolver-edns-settings-reach-resolve
+  ;; dns-backend-stub#3: RESOLVE used dns-protocol's OPT 1232 whatever the resolver said
+  (let ((seen '()))
+    (with-test-server (s (lambda (server query transport)
+                           (push (dns-message-edns query) seen)
+                           (zone-handler server query transport)))
+      (resolve "a.test" :a :resolver (local-resolver s :edns nil))
+      (ok (and seen (null (first seen))) ":edns nil sends no OPT record")
+      (setf seen '())
+      (ok (= 100 (length (resolve "big.test" :a :resolver (local-resolver s :udp-size 4096)))))
+      (ok (and seen (first seen) (= 4096 (dns-edns-udp-size (first seen))))
+          ":udp-size 4096 advertised")
+      (ok (= 0 (server-count s "big.test" :tcp)) "no TCP fallback at 4096"))))
+
+(deftest explicit-nil-overrides-system-config
+  ;; dns-backend-stub#4: :search nil / :rotate nil / :use-tcp nil were ignored
+  #+(and sbcl win32) (skip "system config comes from GetNetworkParams on Windows")
+  #-(and sbcl win32)
+  (let ((path (uiop:tmpize-pathname (uiop:merge-pathnames* "resolv-test.conf"
+                                                           (uiop:temporary-directory)))))
+    (unwind-protect
+         (progn
+           (with-open-file (out path :direction :output :if-exists :supersede)
+             (format out "nameserver 127.0.0.1~%search lan.example corp.example~%options rotate use-vc~%"))
+           (let* ((*resolv-conf-path* path)
+                  (plain (make-stub-resolver))
+                  (r (make-stub-resolver :search nil :rotate nil :use-tcp nil)))
+             (ok (equal '("lan.example" "corp.example")
+                        (resolver-config-search (stub-resolver-config plain)))
+                 "the file is read")
+             (ok (equal '("printer") (resolver-candidate-names r "printer")))
+             (ok (null (resolver-config-rotate (stub-resolver-config r))))
+             (ok (null (resolver-config-use-tcp (stub-resolver-config r))))
+             (ok (resolver-config-rotate (stub-resolver-config plain)))))
+      (uiop:delete-file-if-exists path))))

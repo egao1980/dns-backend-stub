@@ -1,9 +1,9 @@
 (defsystem "dns-backend-stub"
-  :version "0.1.0"
+  :version "0.1.1"
   :description "Pure-Lisp DNS stub resolver for dns-protocol: UDP with TCP fallback, retries and timeouts, system resolver configuration"
   :author "egao1980"
   :license "MIT"
-  :depends-on ("dns-protocol" "ip-protocol" "io-protocol" (:version "io-socket" "0.6.0") "uiop")
+  :depends-on ((:version "dns-protocol" "0.2.0") "ip-protocol" "io-protocol" (:version "io-socket" "0.6.0") "uiop")
   :serial t
   :pathname "src"
   :components ((:file "package")
