@@ -21,22 +21,31 @@ servers and attempts included. NIL: timeout × attempts × servers."))
   (or (%config resolver)
       (setf (%config resolver) (system-resolver-config))))
 
-(defun make-stub-resolver (&key config nameservers search ndots timeout attempts
-                                rotate use-tcp (edns t) (udp-size 1232) lifetime)
+(defun make-stub-resolver (&key config nameservers (search nil search-p) ndots timeout
+                                attempts (rotate nil rotate-p) (use-tcp nil use-tcp-p)
+                                (edns t) (udp-size 1232) lifetime)
   "A STUB-RESOLVER. CONFIG (a RESOLVER-CONFIG) defaults to the system's; the
-other keys override its fields. NAMESERVERS: list of \"addr\" or (\"addr\" . port)."
+other keys override its fields. SEARCH, ROTATE and USE-TCP override when given,
+NIL included (:SEARCH NIL drops resolv.conf's search list).
+NAMESERVERS: list of \"addr\" or (\"addr\" . port). EDNS and UDP-SIZE apply
+to every query RESOLVE sends."
   (let ((c (copy-resolver-config (or config (system-resolver-config)))))
     (when nameservers
       (setf (resolver-config-nameservers c)
             (mapcar (lambda (ns) (if (consp ns) ns (cons ns 53))) nameservers)))
-    (when search (setf (resolver-config-search c) search))
+    (when search-p (setf (resolver-config-search c) search))
     (when ndots (setf (resolver-config-ndots c) ndots))
     (when timeout (setf (resolver-config-timeout c) timeout))
     (when attempts (setf (resolver-config-attempts c) attempts))
-    (when rotate (setf (resolver-config-rotate c) t))
-    (when use-tcp (setf (resolver-config-use-tcp c) t))
+    (when rotate-p (setf (resolver-config-rotate c) (and rotate t)))
+    (when use-tcp-p (setf (resolver-config-use-tcp c) (and use-tcp t)))
     (make-instance 'stub-resolver :config c :edns edns :udp-size udp-size
                                   :lifetime lifetime)))
+
+(defmethod resolver-make-query ((r stub-resolver) name type class)
+  "RESOLVE's queries carry this resolver's EDNS settings (dns-backend-stub#3)."
+  (make-query name type :class class :edns (stub-resolver-edns r)
+                        :udp-size (stub-resolver-udp-size r)))
 
 ;;; --- one exchange with one server -------------------------------------------------
 

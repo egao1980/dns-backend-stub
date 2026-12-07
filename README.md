@@ -29,7 +29,10 @@ does. Link-local servers with a zone index (`fe80::1%en0`) are skipped.
 
 `make-stub-resolver` takes `:config` and overrides: `:nameservers :search
 :ndots :timeout :attempts :rotate :use-tcp`, plus `:edns` (default T),
-`:udp-size` (1232) and `:lifetime` (a bound for one query, all tries included).
+`:udp-size` (1232) and `:lifetime` (a bound for one query, all tries included). `:search`,
+`:rotate` and `:use-tcp` win when given, NIL included (`:search nil` drops the
+resolv.conf search list). `:edns` and `:udp-size` apply to every query
+`resolve` sends (through dns-protocol's `resolver-make-query`).
 
 ## Behaviour
 
@@ -64,4 +67,5 @@ SERVFAIL, no EDNS. Live queries through the system settings run only with
 
 ## Changes
 
+- 0.1.1: `resolve` uses the resolver's `:edns` / `:udp-size` (#3); an explicit NIL for `:search`, `:rotate`, `:use-tcp` overrides resolv.conf (#4). Needs dns-protocol 0.2.0.
 - 0.1.0: first release.
