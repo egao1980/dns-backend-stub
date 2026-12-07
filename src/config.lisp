@@ -80,7 +80,7 @@ as the C library does."
 defaults (a server on 127.0.0.1)."
   (parse-resolv-conf
    (if (probe-file path)
-       (uiop:read-file-string path :external-format :latin-1)
+       (uiop:read-file-string path :external-format :iso-8859-1)
        "")))
 
 (defun system-resolver-config ()
