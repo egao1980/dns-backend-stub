@@ -1,9 +1,26 @@
 (defsystem "dns-backend-stub"
-  :version "0.0.1"
-  :description "Pure-Lisp DNS stub resolver for dns-protocol: UDP with TCP fallback, system resolver configuration"
+  :version "0.1.0"
+  :description "Pure-Lisp DNS stub resolver for dns-protocol: UDP with TCP fallback, retries and timeouts, system resolver configuration"
   :author "egao1980"
   :license "MIT"
-  :depends-on ("dns-protocol")
+  :depends-on ("dns-protocol" "ip-protocol" "io-protocol" (:version "io-socket" "0.6.0") "uiop")
   :serial t
   :pathname "src"
-  :components ((:file "package")))
+  :components ((:file "package")
+               (:file "config")
+               (:file "windows")
+               (:file "resolver"))
+  :in-order-to ((test-op (test-op "dns-backend-stub/tests"))))
+
+(defsystem "dns-backend-stub/tests"
+  :depends-on ("dns-backend-stub" "rove" "bordeaux-threads")
+  :pathname "tests"
+  :serial t
+  :components ((:file "package")
+               (:file "server")
+               (:file "config-test")
+               (:file "resolver-test")
+               (:file "live-test"))
+  :perform (test-op (o c)
+             (unless (symbol-call :rove :run c)
+               (error "tests failed for ~A" (component-name c)))))
