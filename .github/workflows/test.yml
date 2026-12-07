@@ -10,3 +10,13 @@ on:
 jobs:
   test:
     uses: egao1980/cl-repository/.github/workflows/test-system.yml@main
+
+  # io-socket 0.9.x brought UDP to CCL, ECL and ABCL
+  test-impl:
+    strategy:
+      fail-fast: false
+      matrix:
+        lisp: [ccl-bin, ecl, abcl-bin]
+    uses: egao1980/cl-repository/.github/workflows/test-system-impl.yml@main
+    with:
+      lisp: ${{ matrix.lisp }}

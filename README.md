@@ -50,7 +50,7 @@ resolv.conf search list). `:edns` and `:udp-size` apply to every query
 - Search list as resolv.conf: a name with a final dot is tried alone; with at
   least `ndots` dots it is tried first, then with each search domain.
 
-SBCL only for now (io-socket UDP is SBCL only).
+Runs on SBCL, CCL, ECL and ABCL (io-socket 0.9.1 has UDP on all four); CI tests each. ECL: IPv4 servers only (no IPv6 datagram sockets there). On Windows the adapter configuration is read on SBCL only.
 
 ## Tests
 
@@ -67,5 +67,6 @@ SERVFAIL, no EDNS. Live queries through the system settings run only with
 
 ## Changes
 
+- 0.1.2: CCL, ECL, ABCL (needs io-socket 0.9.1); resolv.conf read as ISO-8859-1 by its portable name (ABCL has no `:latin-1`).
 - 0.1.1: `resolve` uses the resolver's `:edns` / `:udp-size` (#3); an explicit NIL for `:search`, `:rotate`, `:use-tcp` overrides resolv.conf (#4). Needs dns-protocol 0.2.0.
 - 0.1.0: first release.
