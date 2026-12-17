@@ -1,9 +1,11 @@
 (defsystem "dns-backend-stub"
-  :version "0.1.2"
+  :version "0.2.0"
   :description "Pure-Lisp DNS stub resolver for dns-protocol: UDP with TCP fallback, retries and timeouts, system resolver configuration"
   :author "Nikolai Matiushev"
   :license "MIT"
-  :depends-on ((:version "dns-protocol" "0.2.0") "ip-protocol" "io-protocol" (:version "io-socket" "0.9.1") "uiop")
+  :depends-on ((:version "dns-protocol" "0.4.0") "ip-protocol" "io-protocol" (:version "io-socket" "0.9.1") "uiop"
+               ;; the secrets backend: query ids (dns-protocol 0.4.0) come from its CSPRNG
+               (:version "crypto-backend-ironclad" "0.6.0"))
   :serial t
   :pathname "src"
   :components ((:file "package")

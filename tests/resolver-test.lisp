@@ -89,6 +89,24 @@
   (with-test-server (s)
     (ok (equal '("192.0.2.8") (texts (resolve "spoof.test" :a :resolver (local-resolver s)))))))
 
+(deftest replies-without-question-dropped
+  ;; #8: a NOERROR / NXDOMAIN reply, or one with records, that has no question
+  ;; section is not an answer; the resolver waits for the real one.
+  (with-test-server (s)
+    (let ((r (local-resolver s :attempts 1)))
+      (ok (equal '("192.0.2.10") (texts (resolve "noquestion.test" :a :resolver r))))
+      (ok (= 1 (server-count s "noquestion.test")) "one query, the forged replies skipped"))))
+
+(deftest formerr-without-question-accepted
+  ;; Servers may drop the question on FORMERR: that reply is still taken, and
+  ;; fast (not after the timeout).
+  (with-test-server (s)
+    (let ((r (local-resolver s :timeout 2 :attempts 1))
+          (started (get-internal-real-time)))
+      (handler-case (progn (resolve "formerr.test" :a :resolver r) (ok nil "no error"))
+        (dns-response-error (e) (ok (eq :formerr (dns-response-error-rcode e)))))
+      (ok (< (/ (- (get-internal-real-time) started) internal-time-units-per-second) 1.5)))))
+
 (deftest edns-fallback
   (with-test-server (s)
     (ok (equal '("192.0.2.9") (texts (resolve "noedns.test" :a :resolver (local-resolver s)))))

@@ -132,6 +132,7 @@
                                                                      :address (format nil "10.9.0.~d" i))))
         (list "flaky.test" :a (list (make-record :a "flaky.test" :address "192.0.2.7")))
         (list "spoof.test" :a (list (make-record :a "spoof.test" :address "192.0.2.8")))
+        (list "noquestion.test" :a (list (make-record :a "noquestion.test" :address "192.0.2.10")))
         (list "noedns.test" :a (list (make-record :a "noedns.test" :address "192.0.2.9")))))
 
 (defparameter *soa*
@@ -162,6 +163,21 @@
              (list wrong
                    (make-array 7 :element-type '(unsigned-byte 8) :initial-element 255)
                    (%lookup query))))
+          ((string= name "noquestion.test")         ; #8: right id, no question section
+           (flet ((bare (rcode &rest keys)
+                    (let ((m (apply #'%response query :rcode rcode keys)))
+                      (setf (dns-message-questions m) '())
+                      m)))
+             (list (bare :noerror :answers (list (make-record :a "noquestion.test"
+                                                              :address "6.6.6.6")))
+                   (bare :nxdomain)
+                   (bare :servfail :answers (list (make-record :a "noquestion.test"
+                                                               :address "6.6.6.7")))
+                   (%lookup query))))
+          ((string= name "formerr.test")
+           (let ((m (%response query :rcode :formerr :edns nil)))
+             (setf (dns-message-questions m) '())
+             (list m)))
           ((and (string= name "noedns.test") (dns-message-edns query))
            (list (%response query :rcode :formerr :edns nil)))
           (t
