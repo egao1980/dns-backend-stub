@@ -40,6 +40,10 @@ resolv.conf search list). `:edns` and `:udp-size` apply to every query
   `lifetime` the whole query.
 - The UDP socket is connected to the server and the reply must match the
   query id and question; anything else (spoofed, stale, garbage) is dropped.
+  A reply without a question is taken only with FORMERR, NOTIMP, SERVFAIL or
+  REFUSED and no answer or authority records.
+- Query ids come from a CSPRNG (dns-protocol 0.4.0, secrets-protocol); loading
+  the stub loads `crypto-backend-ironclad`, the secrets backend.
 - TC set → the same query over TCP. A query over 512 octets goes over TCP.
 - SERVFAIL, REFUSED, NOTIMP, FORMERR → the next server; that server is not
   asked again. If no server gives a usable answer, the last error response is
@@ -67,6 +71,7 @@ SERVFAIL, no EDNS. Live queries through the system settings run only with
 
 ## Changes
 
+- 0.2.0: a reply with no question section is no longer accepted with NOERROR, NXDOMAIN or records (#8). Needs dns-protocol 0.4.0; depends on `crypto-backend-ironclad` for query ids.
 - 0.1.2: CCL, ECL, ABCL (needs io-socket 0.9.1); resolv.conf read as ISO-8859-1 by its portable name (ABCL has no `:latin-1`).
 - 0.1.1: `resolve` uses the resolver's `:edns` / `:udp-size` (#3); an explicit NIL for `:search`, `:rotate`, `:use-tcp` overrides resolv.conf (#4). Needs dns-protocol 0.2.0.
 - 0.1.0: first release.

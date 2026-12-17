@@ -49,12 +49,22 @@ to every query RESOLVE sends."
 
 ;;; --- one exchange with one server -------------------------------------------------
 
+(defparameter *questionless-rcodes* '(:formerr :notimp :servfail :refused)
+  "Response codes with which a reply may leave out the question section (some
+servers drop it on FORMERR). Such a reply carries no records and only makes the
+resolver ask elsewhere.")
+
 (defun %matches-p (query response)
-  "RESPONSE answers QUERY: same id, QR set, same question."
+  "RESPONSE answers QUERY: same id, QR set, same question. A reply with no
+question matches only with an error rcode of *QUESTIONLESS-RCODES* and empty
+answer and authority sections (dns-backend-stub#8)."
   (and (= (dns-message-id query) (dns-message-id response))
        (dns-message-qr response)
        (let ((q (dns-message-questions query)) (r (dns-message-questions response)))
-         (or (null r)                   ; some servers drop it on FORMERR
+         (if (null r)
+             (and (member (dns-message-rcode response) *questionless-rcodes*)
+                  (null (dns-message-answers response))
+                  (null (dns-message-authority response)))
              (and (= (length q) (length r))
                   (every (lambda (a b)
                            (and (name-equal (dns-question-name a) (dns-question-name b))
