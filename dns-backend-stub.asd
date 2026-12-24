@@ -1,5 +1,5 @@
 (defsystem "dns-backend-stub"
-  :version "0.2.0"
+  :version "0.3.0"
   :description "Pure-Lisp DNS stub resolver for dns-protocol: UDP with TCP fallback, retries and timeouts, system resolver configuration"
   :author "Nikolai Matiushev"
   :license "MIT"

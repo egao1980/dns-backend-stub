@@ -29,12 +29,18 @@ does. Link-local servers with a zone index (`fe80::1%en0`) are skipped.
 
 `make-stub-resolver` takes `:config` and overrides: `:nameservers :search
 :ndots :timeout :attempts :rotate :use-tcp`, plus `:edns` (default T),
-`:udp-size` (1232) and `:lifetime` (a bound for one query, all tries included). `:search`,
+`:udp-size` (1232), `:lifetime` (a bound for one query, all tries included) and
+`:cache` (`nil`, `t` or a `dns-protocol:dns-cache`, *0.3.0*). `:search`,
 `:rotate` and `:use-tcp` win when given, NIL included (`:search nil` drops the
 resolv.conf search list). `:edns` and `:udp-size` apply to every query
 `resolve` sends (through dns-protocol's `resolver-make-query`).
 
 ## Behaviour
+
+A `stub-resolver` is a dns-protocol `server-resolver` *(0.3.0)*: the failover,
+retries, rotation, lifetime, search list, the response check and the
+`dns-exchange-failed` restarts are dns-protocol's; this backend reads them
+from its config and does the exchange (UDP, TCP fallback, EDNS-less retry).
 
 - Each attempt goes through the server list; `timeout` bounds one try,
   `lifetime` the whole query.
@@ -67,10 +73,10 @@ SERVFAIL, no EDNS. Live queries through the system settings run only with
 
 - An OS resolver backend (getaddrinfo / res_query / DnsQuery_W), DoH / DoT.
 - Windows: per-adapter servers and the search list from the registry.
-- A cache.
 
 ## Changes
 
+- 0.3.0: on dns-protocol's `server-resolver`; own failover loop and response check dropped; `stub-resolver-lifetime` gone, use `resolver-lifetime` (#7). `:cache` (#12). Needs dns-protocol 0.9.0.
 - 0.2.0: a reply with no question section is no longer accepted with NOERROR, NXDOMAIN or records (#8). Needs dns-protocol 0.4.0; depends on `crypto-backend-ironclad` for query ids.
 - 0.1.2: CCL, ECL, ABCL (needs io-socket 0.9.1); resolv.conf read as ISO-8859-1 by its portable name (ABCL has no `:latin-1`).
 - 0.1.1: `resolve` uses the resolver's `:edns` / `:udp-size` (#3); an explicit NIL for `:search`, `:rotate`, `:use-tcp` overrides resolv.conf (#4). Needs dns-protocol 0.2.0.
