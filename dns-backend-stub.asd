@@ -15,7 +15,7 @@
   :in-order-to ((test-op (test-op "dns-backend-stub/tests"))))
 
 (defsystem "dns-backend-stub/tests"
-  :depends-on ("dns-backend-stub" "rove" "bordeaux-threads")
+  :depends-on ("dns-backend-stub" (:version "rove" "0.15.1") (:version "rove-fixtures" "0.1.2") "bordeaux-threads")
   :pathname "tests"
   :serial t
   :components ((:file "package")
