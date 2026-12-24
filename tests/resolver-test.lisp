@@ -70,6 +70,31 @@
         (ok (= 1 (server-count bad "a.test")))
         (ok (= 1 (server-count good "a.test")))))))
 
+(deftest on-server-resolver
+  ;; #7: the failover is dns-protocol's SERVER-RESOLVER, its notices included
+  (with-test-server (bad #'servfail-handler)
+    (with-test-server (good)
+      (let ((r (make-stub-resolver
+                :config (make-resolver-config
+                         :nameservers (list (cons "127.0.0.1" (server-port bad))
+                                            (cons "127.0.0.1" (server-port good)))
+                         :timeout 1 :search '("lan.test") :ndots 2)))
+            (seen '()))
+        (ok (typep r 'server-resolver))
+        (ok (= 1 (resolver-timeout r)))
+        (ok (equal '("lan.test") (resolver-search r)))
+        (ok (= 2 (length (resolver-servers r))))
+        (let ((dead-port (let ((u (io-socket:udp-open :host "127.0.0.1")))
+                           (prog1 (io-socket:udp-socket-local-port u) (io-socket:udp-close u)))))
+          (setf (resolver-config-nameservers (stub-resolver-config r))
+                (list (cons "127.0.0.1" dead-port) (cons "127.0.0.1" (server-port good))))
+          (setf (resolver-config-timeout (stub-resolver-config r)) 0.5)
+          (handler-bind ((dns-exchange-failed
+                           (lambda (c) (push (dns-exchange-failed-server c) seen))))
+            (ok (equal '("192.0.2.1") (texts (resolve "a.test." :a :resolver r)))))
+          (ok (equal (list (cons "127.0.0.1" dead-port)) seen)
+              "the dead server is announced with dns-exchange-failed"))))))
+
 (deftest dead-server-skipped
   (let ((dead-port (let ((u (io-socket:udp-open :host "127.0.0.1")))
                      (prog1 (io-socket:udp-socket-local-port u) (io-socket:udp-close u)))))

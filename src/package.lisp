@@ -10,7 +10,7 @@
    #:*resolv-conf-path*
    ;; resolver
    #:stub-resolver #:make-stub-resolver #:stub-resolver-config
-   #:stub-resolver-udp-size #:stub-resolver-edns #:stub-resolver-lifetime
+   #:stub-resolver-udp-size #:stub-resolver-edns
    #:query-server))
 
 (in-package #:dns-backend-stub)
