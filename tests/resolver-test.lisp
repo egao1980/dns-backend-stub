@@ -95,6 +95,19 @@
           (ok (equal (list (cons "127.0.0.1" dead-port)) seen)
               "the dead server is announced with dns-exchange-failed"))))))
 
+(deftest answer-cache
+  (testing "#12: two resolves, one exchange"
+    (with-test-server (s)
+      (let ((r (local-resolver s :cache t)))
+        (ok (typep (resolver-cache r) 'dns-cache))
+        (ok (equal '("192.0.2.1") (texts (resolve "a.test" :a :resolver r))))
+        (ok (equal '("192.0.2.1") (texts (resolve "a.test" :a :resolver r))))
+        (ok (= 1 (server-count s "a.test")))
+        (ok (= 1 (dns-cache-hits (resolver-cache r)))))))
+  (testing "no cache by default"
+    (with-test-server (s)
+      (ok (null (resolver-cache (local-resolver s)))))))
+
 (deftest dead-server-skipped
   (let ((dead-port (let ((u (io-socket:udp-open :host "127.0.0.1")))
                      (prog1 (io-socket:udp-socket-local-port u) (io-socket:udp-close u)))))

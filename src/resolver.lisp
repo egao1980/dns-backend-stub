@@ -42,13 +42,14 @@ fallback. LIFETIME bounds one query (see SERVER-RESOLVER)."))
   (resolver-config-ndots (stub-resolver-config r)))
 
 (defun make-stub-resolver (&key config nameservers (search nil search-p) ndots timeout
-                                attempts (rotate nil rotate-p) (use-tcp nil use-tcp-p)
-                                (edns t) (udp-size 1232) lifetime)
+                             attempts (rotate nil rotate-p) (use-tcp nil use-tcp-p)
+                             (edns t) (udp-size 1232) lifetime cache)
   "A STUB-RESOLVER. CONFIG (a RESOLVER-CONFIG) defaults to the system's; the
 other keys override its fields. SEARCH, ROTATE and USE-TCP override when given,
 NIL included (:SEARCH NIL drops resolv.conf's search list).
 NAMESERVERS: list of \"addr\" or (\"addr\" . port). EDNS and UDP-SIZE apply
-to every query RESOLVE sends."
+to every query RESOLVE sends. CACHE: NIL (default), T (a fresh DNS-CACHE) or a
+DNS-CACHE to share."
   (let ((c (copy-resolver-config (or config (system-resolver-config)))))
     (when nameservers
       (setf (resolver-config-nameservers c)
@@ -60,7 +61,7 @@ to every query RESOLVE sends."
     (when rotate-p (setf (resolver-config-rotate c) (and rotate t)))
     (when use-tcp-p (setf (resolver-config-use-tcp c) (and use-tcp t)))
     (make-instance 'stub-resolver :config c :edns edns :udp-size udp-size
-                                  :lifetime lifetime)))
+                                  :lifetime lifetime :cache cache)))
 
 (defmethod resolver-make-query ((r stub-resolver) name type class)
   "RESOLVE's queries carry this resolver's EDNS settings (dns-backend-stub#3)."
